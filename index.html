@@ -575,6 +575,7 @@ input,textarea{font:inherit}
   </div>
 </sc-if></x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;curtainIntro&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Intro&quot;}}">
+const slug11 = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^dra?\.\s*/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 class Component extends DCLogic {
   state = { opened: false, gone: false, sent: false, active: null, lb: null, bio: null, back: null };
   overlayRef = React.createRef();
@@ -590,7 +591,19 @@ class Component extends DCLogic {
       this.openExternal(a.href);
     };
     document.addEventListener('click', this.onLink);
-    if (this.props.curtainIntro === false) this.setState({ opened: true, gone: true });
+    const hp = (location.hash || '').match(/^#persona-([a-z0-9-]+)$/);
+    if (hp) {
+      this.setState({ opened: true, gone: true });
+      setTimeout(() => {
+        const v = this.renderVals(), list = [...((v.actors && v.actors.core) || []), ...((v.actors && v.actors.guests) || [])], c = (v.crew || []).find(x => slug11(x.name).includes(hp[1]) || hp[1].includes(slug11(x.name)));
+        const a = list.find(x => slug11(x.name).includes(hp[1]) || hp[1].includes(slug11(x.name)));
+        if (a && a.open) a.open(); else if (c && c.bio) c.openBio();
+        const sec = document.getElementById('cast'); if (sec) window.scrollTo(0, sec.getBoundingClientRect().top + window.scrollY - 40);
+      }, 120);
+    }
+    const hm = (location.hash || '').match(/^#obra-([a-z0-9-]+)$/);
+    if (hp) { /* persona */ } else if (hm && WORKS.some(w => w.id === hm[1])) { this.openedAt = Date.now(); this.setState({ opened: true, gone: true, active: hm[1] }); }
+    else if (this.props.curtainIntro === false) this.setState({ opened: true, gone: true });
     else this.t = setTimeout(() => this.open(), 2200);
     this.onKey = (e) => {
       if (this.state.bio) { if (e.key === 'Escape') this.setState({ bio: null }); return; }
